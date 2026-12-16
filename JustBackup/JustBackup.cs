@@ -301,7 +301,7 @@ public unsafe class JustBackup : IDalamudPlugin
                 customSuccess &= BackupCustomFolder(config.BackupMods, config.ModsPath, GetFolderName(config.ModsPath), temp);
                 CopyFile(Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, UrlFileName), temp);
                 var outfile = Path.Combine(path, $"Backup-FFXIV-{DateTimeOffset.Now:yyyy-MM-dd HH-mm-ss-fffffff}");
-                var archiveExtension = config.UseDefaultZip || config.FastBackupMode ? ".zip" : ".7z";
+                var archiveExtension = config.UseDefaultZip ? ".zip" : ".7z";
                 ProgressCategory = "creating archive";
                 ProgressCopied = 0;
                 ProgressTotal = 100;
@@ -322,9 +322,9 @@ public unsafe class JustBackup : IDalamudPlugin
                     szinfo.ArgumentList.Add("a");
                     if (config.FastBackupMode)
                     {
-                        szinfo.ArgumentList.Add("-mm=Deflate");
+                        szinfo.ArgumentList.Add("-m0=LZMA2");
                         szinfo.ArgumentList.Add("-mx1");
-                        szinfo.ArgumentList.Add("-tzip");
+                        szinfo.ArgumentList.Add("-t7z");
                     }
                     else
                     {
