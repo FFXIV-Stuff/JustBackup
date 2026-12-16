@@ -128,6 +128,10 @@ jobs:
             $catalog += $entry
           }
           else { $entry = $matches[0] }
+          $source = @((Get-Content -Raw ..\repo.json | ConvertFrom-Json) | Where-Object { $_.InternalName -eq 'JustBackup' })[0]
+          foreach ($property in 'Author','Name','Description','ApplicableVersion','DalamudApiLevel','Punchline','IconUrl','RepoUrl') {
+            if ($null -ne $source.$property) { $entry.$property = $source.$property }
+          }
           $entry.AssemblyVersion = $env:PLUGIN_VERSION
           $entry.DownloadLinkInstall = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/latest/latest.zip"
           $entry.DownloadLinkUpdate = $entry.DownloadLinkInstall
