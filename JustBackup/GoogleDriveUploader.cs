@@ -2,6 +2,7 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Util.Store;
+using Google.Apis.Upload;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -28,7 +29,7 @@ internal static class GoogleDriveUploader
         throw new FileNotFoundException("Google OAuth client JSON was not found. For a local build, place client_secret_*.json next to the project or configure the release OAuth secret.");
     }
 
-    internal static async Task UploadAsync(string archive, string folderId)
+    internal static async Task UploadAsync(string archive, string folderId, Action<long, long>? progress = null)
     {
         using var service = await CreateServiceAsync();
         var metadata = new Google.Apis.Drive.v3.Data.File { Name = Path.GetFileName(archive) };
@@ -36,6 +37,7 @@ internal static class GoogleDriveUploader
         using var content = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read);
         var request = service.Files.Create(metadata, content, "application/octet-stream");
         request.Fields = "id,name,size";
+        request.ProgressChanged += upload => progress?.Invoke(upload.BytesSent, content.Length);
         await request.UploadAsync(CancellationToken.None);
         if (request.ResponseBody == null) throw new IOException("Google Drive did not confirm the uploaded file.");
     }

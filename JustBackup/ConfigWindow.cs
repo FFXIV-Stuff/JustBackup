@@ -27,7 +27,8 @@ internal class ConfigWindow : Window
             if (total > 0)
             {
                 var percent = Math.Min(100.0, copied * 100.0 / total);
-                ImGuiEx.Text($"Files: {copied:N0} / {total:N0}");
+                var unit = p.ProgressCategory == "uploading archive to Google Drive" ? "bytes" : "files";
+                ImGuiEx.Text($"{unit}: {copied:N0} / {total:N0}");
                 ImGuiEx.Text($"Progress: {percent:0.00}%");
             }
         }

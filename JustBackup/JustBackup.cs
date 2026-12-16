@@ -352,7 +352,13 @@ public unsafe class JustBackup : IDalamudPlugin
                     ProgressCategory = "uploading archive to Google Drive";
                     ProgressCopied = 0;
                     var archivePath = outfile + (config.UseDefaultZip ? ".zip" : ".7z");
-                    GoogleDriveUploader.UploadAsync(archivePath, config.GoogleDriveFolderId).GetAwaiter().GetResult();
+                    ProgressTotal = new FileInfo(archivePath).Length;
+                    GoogleDriveUploader.UploadAsync(archivePath, config.GoogleDriveFolderId,
+                        (sent, total) =>
+                        {
+                            Interlocked.Exchange(ref ProgressCopied, sent);
+                            Interlocked.Exchange(ref ProgressTotal, total);
+                        }).GetAwaiter().GetResult();
                     ProgressCopied = 1;
                     PluginLog.Information("Backup uploaded to Google Drive.");
                     if (config.DeleteLocalAfterGoogleUpload) File.Delete(archivePath);
