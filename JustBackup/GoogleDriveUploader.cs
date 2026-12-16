@@ -14,6 +14,7 @@ internal static class GoogleDriveUploader
     // Desktop OAuth client metadata is not a user credential. Each user still
     // completes consent and receives an independent local refresh token.
     const string ClientConfiguration = "@@GOOGLE_OAUTH_CLIENT_CONFIGURATION@@";
+    const string OAuthClosePage = "<!doctype html><html><head><meta charset='utf-8'><title>JustBackup</title></head><body>Authorization complete. This window will close automatically.<script>window.close();</script></body></html>";
 
     static string GetClientConfiguration()
     {
@@ -63,7 +64,8 @@ internal static class GoogleDriveUploader
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(GetClientConfiguration()));
         var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
             GoogleClientSecrets.FromStream(stream).Secrets, Scopes, "JustBackup", CancellationToken.None,
-            new FileDataStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JustBackup", "google-token")));
+            new FileDataStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JustBackup", "google-token")),
+            new LocalServerCodeReceiver(OAuthClosePage));
         return new DriveService(new BaseClientService.Initializer
         {
             HttpClientInitializer = credential,

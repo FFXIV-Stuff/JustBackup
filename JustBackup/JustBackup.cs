@@ -301,6 +301,9 @@ public unsafe class JustBackup : IDalamudPlugin
                 customSuccess &= BackupCustomFolder(config.BackupMods, config.ModsPath, GetFolderName(config.ModsPath), temp);
                 CopyFile(Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, UrlFileName), temp);
                 var outfile = Path.Combine(path, $"Backup-FFXIV-{DateTimeOffset.Now:yyyy-MM-dd HH-mm-ss-fffffff}");
+                ProgressCategory = "creating archive";
+                ProgressCopied = 0;
+                ProgressTotal = 1;
                 if (config.UseDefaultZip)
                 {
                     ZipFile.CreateFromDirectory(temp, outfile + ".zip", CompressionLevel.Optimal, false);
@@ -343,10 +346,14 @@ public unsafe class JustBackup : IDalamudPlugin
                         throw new Exception("7-zip exited with error code=" + szproc.ExitCode);
                     }
                 }
+                ProgressCopied = 1;
                 if (config.UploadToGoogleDrive)
                 {
+                    ProgressCategory = "uploading archive to Google Drive";
+                    ProgressCopied = 0;
                     var archivePath = outfile + (config.UseDefaultZip ? ".zip" : ".7z");
                     GoogleDriveUploader.UploadAsync(archivePath, config.GoogleDriveFolderId).GetAwaiter().GetResult();
+                    ProgressCopied = 1;
                     PluginLog.Information("Backup uploaded to Google Drive.");
                     if (config.DeleteLocalAfterGoogleUpload) File.Delete(archivePath);
                 }

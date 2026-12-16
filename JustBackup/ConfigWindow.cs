@@ -21,12 +21,15 @@ internal class ConfigWindow : Window
     {
         var total = Volatile.Read(ref p.ProgressTotal);
         var copied = Volatile.Read(ref p.ProgressCopied);
-        if (p.ProgressCategory != "" && total > 0)
+        if (p.ProgressCategory != "")
         {
-            var percent = Math.Min(100.0, copied * 100.0 / total);
             ImGuiEx.Text($"Backing up {p.ProgressCategory}");
-            ImGuiEx.Text($"Files: {copied:N0} / {total:N0}");
-            ImGuiEx.Text($"Progress: {percent:0.00}%");
+            if (total > 0)
+            {
+                var percent = Math.Min(100.0, copied * 100.0 / total);
+                ImGuiEx.Text($"Files: {copied:N0} / {total:N0}");
+                ImGuiEx.Text($"Progress: {percent:0.00}%");
+            }
         }
         if (ImGui.Button("Run backup now")) p.DoBackup(true);
         ImGui.SameLine();
