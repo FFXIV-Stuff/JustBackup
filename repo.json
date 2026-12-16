@@ -1,12 +1,10 @@
-[
-  {
-    "Author": "NightmareXIV",
-    "Name": "JustBackup",
-    "InternalName": "JustBackup",
-    "AssemblyVersion": "1.1.1.5",
-    "DownloadLinkInstall": "https://github.com/FFXIV-Stuff/JustBackup/releases/download/latest/latest.zip",
-    "DownloadLinkUpdate": "https://github.com/FFXIV-Stuff/JustBackup/releases/download/latest/latest.zip",
-    "RepoUrl": "https://github.com/FFXIV-Stuff/JustBackup",
-    "IconUrl": "https://raw.githubusercontent.com/FFXIV-Stuff/JustBackup/refs/heads/master/JustBackup/icon.png"
-  }
-]
+{
+  "Author": "NightmareXIV",
+  "Name": "JustBackup",
+  "InternalName": "JustBackup",
+  "AssemblyVersion": "1.1.1.9",
+  "DownloadLinkInstall": "https://github.com/FFXIV-Stuff/JustBackup/releases/download/latest/latest.zip",
+  "DownloadLinkUpdate": "https://github.com/FFXIV-Stuff/JustBackup/releases/download/latest/latest.zip",
+  "RepoUrl": "https://github.com/FFXIV-Stuff/JustBackup",
+  "IconUrl": "https://raw.githubusercontent.com/FFXIV-Stuff/JustBackup/refs/heads/master/JustBackup/icon.png"
+}
