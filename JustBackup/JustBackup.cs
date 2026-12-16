@@ -41,7 +41,11 @@ public unsafe class JustBackup : IDalamudPlugin
         ECommonsMain.Init(pluginInterface, this);
         PatreonBanner.IsOfficialPlugin = () => true;
         config = Svc.PluginInterface.GetPluginConfig() as Config;
-        if (config == null)
+        var shouldMigrate = config == null ||
+            (string.IsNullOrEmpty(config.BackupPath) && string.IsNullOrEmpty(config.TempPath) &&
+             string.IsNullOrEmpty(config.ScreenshotsPath) && string.IsNullOrEmpty(config.ModsPath) &&
+             string.IsNullOrEmpty(config.GoogleDriveFolderId));
+        if (shouldMigrate)
         {
             // The fork has a different InternalName, so import the existing
             // official/dev configuration once instead of forcing reconfiguration.
