@@ -301,6 +301,7 @@ public unsafe class JustBackup : IDalamudPlugin
                 customSuccess &= BackupCustomFolder(config.BackupMods, config.ModsPath, GetFolderName(config.ModsPath), temp);
                 CopyFile(Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, UrlFileName), temp);
                 var outfile = Path.Combine(path, $"Backup-FFXIV-{DateTimeOffset.Now:yyyy-MM-dd HH-mm-ss-fffffff}");
+                var archiveExtension = config.UseDefaultZip || config.FastBackupMode ? ".zip" : ".7z";
                 ProgressCategory = "creating archive";
                 ProgressCopied = 0;
                 ProgressTotal = 100;
@@ -319,16 +320,25 @@ public unsafe class JustBackup : IDalamudPlugin
                     };
                     //a -m0=LZMA2 -mmt1 -mx9 -t7z "H:\te mp\test1.7z" "c:\vs\NotificationMaster"
                     szinfo.ArgumentList.Add("a");
-                    szinfo.ArgumentList.Add("-m0=LZMA2");
+                    if (config.FastBackupMode)
+                    {
+                        szinfo.ArgumentList.Add("-mm=Deflate");
+                        szinfo.ArgumentList.Add("-mx1");
+                        szinfo.ArgumentList.Add("-tzip");
+                    }
+                    else
+                    {
+                        szinfo.ArgumentList.Add("-m0=LZMA2");
+                        szinfo.ArgumentList.Add("-mx9");
+                        szinfo.ArgumentList.Add("-t7z");
+                    }
                     var threads = unlimited
                         ? Math.Max(1, Math.Min(Environment.ProcessorCount, config.MaxThreads > 0 ? config.MaxThreads : Environment.ProcessorCount))
                         : Math.Max(1, Math.Min(Environment.ProcessorCount, Math.Max(2, config.MaxThreads > 0 ? config.MaxThreads : Environment.ProcessorCount)));
                     PluginLog.Debug($"Threads to use: {threads}");
                     szinfo.ArgumentList.Add($"-mmt{threads}");
-                    szinfo.ArgumentList.Add(config.FastBackupMode ? "-mx3" : "-mx9");
                     szinfo.ArgumentList.Add("-bsp1");
-                    szinfo.ArgumentList.Add("-t7z");
-                    szinfo.ArgumentList.Add(outfile + ".7z");
+                    szinfo.ArgumentList.Add(outfile + archiveExtension);
                     szinfo.ArgumentList.Add(Path.Combine(temp, "*"));
                     var szproc = new Process()
                     {
@@ -338,7 +348,6 @@ public unsafe class JustBackup : IDalamudPlugin
                     szproc.OutputDataReceived += (sender, args) =>
                     {
                         if (args.Data == null) return;
-                        PluginLog.Debug($"7-zip output: {args.Data}");
                         var match = System.Text.RegularExpressions.Regex.Match(args.Data, @"(?<!\d)(\d{1,3})%(?!\d)");
                         if (match.Success && int.TryParse(match.Groups[1].Value, out var percent))
                             Interlocked.Exchange(ref ProgressCopied, Math.Clamp(percent, 0, 100));
@@ -359,7 +368,7 @@ public unsafe class JustBackup : IDalamudPlugin
                 {
                     ProgressCategory = "uploading archive to Google Drive";
                     ProgressCopied = 0;
-                    var archivePath = outfile + (config.UseDefaultZip ? ".zip" : ".7z");
+                    var archivePath = outfile + archiveExtension;
                     ProgressTotal = new FileInfo(archivePath).Length;
                     GoogleDriveUploader.UploadAsync(archivePath, config.GoogleDriveFolderId,
                         (sent, total) =>

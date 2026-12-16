@@ -37,6 +37,7 @@ internal static class GoogleDriveUploader
         using var content = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read);
         var request = service.Files.Create(metadata, content, "application/octet-stream");
         request.Fields = "id,name,size";
+        request.ChunkSize = 32 * 1024 * 1024;
         request.ProgressChanged += upload => progress?.Invoke(upload.BytesSent, content.Length);
         await request.UploadAsync(CancellationToken.None);
         if (request.ResponseBody == null) throw new IOException("Google Drive did not confirm the uploaded file.");

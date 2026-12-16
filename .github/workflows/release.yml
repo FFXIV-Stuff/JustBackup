@@ -62,7 +62,7 @@ jobs:
           if (-not $env:GOOGLE_OAUTH_CLIENT_CONFIGURATION) { throw 'GOOGLE_OAUTH_CLIENT_CONFIGURATION repository secret is not configured' }
           $path = 'JustBackup/GoogleDriveUploader.cs'
           $text = Get-Content -Raw $path
-          $escaped = $env:GOOGLE_OAUTH_CLIENT_CONFIGURATION.Replace('\\', '\\\\').Replace('"', '\\"').Replace("`r", '').Replace("`n", '')
+          $escaped = $env:GOOGLE_OAUTH_CLIENT_CONFIGURATION.Replace('\', '\\').Replace('"', '\"').Replace("`r", '').Replace("`n", '')
           $text.Replace('@@GOOGLE_OAUTH_CLIENT_CONFIGURATION@@', $escaped) | Set-Content $path
           dotnet build JustBackup/JustBackup.csproj -c Release -p:DalamudLibPath="$env:USERPROFILE/dalamud" -p:Version=${{ env.PLUGIN_VERSION }}
 
