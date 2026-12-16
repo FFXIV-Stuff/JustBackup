@@ -2,6 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<Authors>NightmareXIV</Authors>
+		<AssemblyName>JustBackupFork</AssemblyName>
 		<Version>1.1.1.5</Version>
 	</PropertyGroup>
 
