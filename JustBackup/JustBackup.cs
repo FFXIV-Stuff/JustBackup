@@ -40,7 +40,20 @@ public unsafe class JustBackup : IDalamudPlugin
         P = this;
         ECommonsMain.Init(pluginInterface, this);
         PatreonBanner.IsOfficialPlugin = () => true;
-        config = Svc.PluginInterface.GetPluginConfig() as Config ?? new Config();
+        config = Svc.PluginInterface.GetPluginConfig() as Config;
+        if (config == null)
+        {
+            // The fork has a different InternalName, so import the existing
+            // official/dev configuration once instead of forcing reconfiguration.
+            var oldConfigPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs", "JustBackup.json");
+            try
+            {
+                if (File.Exists(oldConfigPath))
+                    config = JsonSerializer.Deserialize<Config>(File.ReadAllText(oldConfigPath));
+            }
+            catch (Exception e) { PluginLog.Warning($"Could not migrate JustBackup configuration: {e.Message}"); }
+        }
+        config ??= new Config();
         windowSystem = new();
         configWindow = new(this);
         askBackup = new();
