@@ -6,6 +6,7 @@ using Google.Apis.Upload;
 using System.IO;
 using System.Text;
 using System.Threading;
+using ECommons.Logging;
 
 namespace JustBackup;
 
@@ -43,7 +44,7 @@ internal static class GoogleDriveUploader
         if (request.ResponseBody == null) throw new IOException("Google Drive did not confirm the uploaded file.");
     }
 
-    internal static async Task<string> DownloadLatestAsync(string destinationFolder, string folderId)
+    internal static async Task<string> DownloadLatestAsync(string destinationFolder, string folderId, Action<long, long>? progress = null)
     {
         using var service = await CreateServiceAsync();
         var query = "trashed = false and name contains 'Backup-FFXIV-'";
@@ -58,8 +59,32 @@ internal static class GoogleDriveUploader
         Directory.CreateDirectory(destinationFolder);
         var destination = Path.Combine(destinationFolder, latest.Name);
         using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
-        await service.Files.Get(latest.Id).DownloadAsync(output);
+        var download = service.Files.Get(latest.Id);
+        download.MediaDownloader.ProgressChanged += status => progress?.Invoke(status.BytesDownloaded, latest.Size ?? 0);
+        await download.DownloadAsync(output);
         return destination;
+    }
+
+    internal static async Task RemoveOldBackupsAsync(string folderId, TimeSpan olderThan, int keep)
+    {
+        using var service = await CreateServiceAsync();
+        var query = "trashed = false and name contains 'Backup-FFXIV-'";
+        if (!string.IsNullOrWhiteSpace(folderId)) query += $" and '{folderId}' in parents";
+        var request = service.Files.List();
+        request.Q = query;
+        request.Fields = "files(id,name,modifiedTime)";
+        request.OrderBy = "modifiedTime desc";
+        var files = (await request.ExecuteAsync()).Files
+            .Where(f => f.Name.StartsWith("Backup-FFXIV-", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        foreach (var file in files.Skip(Math.Max(0, keep)))
+        {
+            if (file.ModifiedTimeDateTimeOffset.HasValue && DateTimeOffset.Now - file.ModifiedTimeDateTimeOffset.Value > olderThan)
+            {
+                await service.Files.Update(new Google.Apis.Drive.v3.Data.File { Trashed = true }, file.Id).ExecuteAsync();
+                PluginLog.Information($"Moved expired Google Drive backup to trash: {file.Name}");
+            }
+        }
     }
 
     static async Task<DriveService> CreateServiceAsync()

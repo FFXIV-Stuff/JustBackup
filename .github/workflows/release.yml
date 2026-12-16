@@ -121,8 +121,13 @@ jobs:
         run: |
           $catalog = Get-Content -Raw repo.json | ConvertFrom-Json
           $matches = @($catalog | Where-Object { $_.InternalName -eq 'JustBackup' })
-          if ($matches.Count -ne 1) { throw "Expected one JustBackup entry, found $($matches.Count)" }
-          $entry = $matches[0]
+          if ($matches.Count -gt 1) { throw "Expected at most one JustBackup entry, found $($matches.Count)" }
+          if ($matches.Count -eq 0) {
+            $entry = @((Get-Content -Raw ..\repo.json | ConvertFrom-Json) | Where-Object { $_.InternalName -eq 'JustBackup' })[0]
+            if (-not $entry) { throw 'JustBackup entry was not found in the plugin repository catalog' }
+            $catalog += $entry
+          }
+          else { $entry = $matches[0] }
           $entry.AssemblyVersion = $env:PLUGIN_VERSION
           $entry.DownloadLinkInstall = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/latest/latest.zip"
           $entry.DownloadLinkUpdate = $entry.DownloadLinkInstall

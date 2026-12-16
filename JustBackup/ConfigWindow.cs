@@ -41,14 +41,28 @@ internal class ConfigWindow : Window
         if (ImGui.Button("Stop current backup")) p.StopBackup();
         if (ImGui.Button("Download latest Google Drive backup"))
         {
+            p.ProgressCategory = "downloading archive from Google Drive";
+            p.ProgressCopied = 0;
+            p.ProgressTotal = 0;
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    var file = await GoogleDriveUploader.DownloadLatestAsync(p.GetBackupPath(), p.config.GoogleDriveFolderId);
+                    var file = await GoogleDriveUploader.DownloadLatestAsync(p.GetBackupPath(), p.config.GoogleDriveFolderId,
+                        (downloaded, total) =>
+                        {
+                            Interlocked.Exchange(ref p.ProgressCopied, downloaded);
+                            Interlocked.Exchange(ref p.ProgressTotal, total);
+                        });
                     Notify.Success($"Downloaded latest backup: {Path.GetFileName(file)}");
                 }
                 catch (Exception e) { Notify.Error("Could not download Google Drive backup: " + e.Message); }
+                finally
+                {
+                    p.ProgressCategory = "";
+                    p.ProgressCopied = 0;
+                    p.ProgressTotal = 0;
+                }
             });
         }
         ImGuiEx.Tooltip("Stops copying and terminates the active archive operation.");

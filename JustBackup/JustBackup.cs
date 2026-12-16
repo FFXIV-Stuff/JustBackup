@@ -387,7 +387,30 @@ public unsafe class JustBackup : IDalamudPlugin
                         }).GetAwaiter().GetResult();
                     ProgressCopied = 1;
                     PluginLog.Information("Backup uploaded to Google Drive.");
-                    if (config.DeleteLocalAfterGoogleUpload) File.Delete(archivePath);
+                    if (config.DeleteLocalAfterGoogleUpload)
+                    {
+                        try
+                        {
+                            if (File.Exists(archivePath))
+                            {
+                                File.Delete(archivePath);
+                                if (File.Exists(archivePath))
+                                    PluginLog.Warning($"Google Drive upload succeeded, but local archive could not be deleted: {archivePath}");
+                                else
+                                    PluginLog.Information($"Deleted local archive after Google Drive upload: {archivePath}");
+                            }
+                            else
+                            {
+                                PluginLog.Warning($"Local archive was not found after Google Drive upload: {archivePath}");
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            PluginLog.Error($"Google Drive upload succeeded, but deleting the local archive failed: {e.Message}");
+                        }
+                    }
+                    if (enableDelete)
+                        GoogleDriveUploader.RemoveOldBackupsAsync(config.GoogleDriveFolderId, daysToKeep, toKeep).GetAwaiter().GetResult();
                 }
                 PluginLog.Information("Backup complete.");
                 if (enableDelete)
