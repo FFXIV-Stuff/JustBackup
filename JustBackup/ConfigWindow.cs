@@ -24,7 +24,11 @@ internal class ConfigWindow : Window
         if (p.ProgressCategory != "")
         {
             ImGuiEx.Text($"Backing up {p.ProgressCategory}");
-            if (total > 0)
+            if (p.ProgressCategory == "creating archive")
+            {
+                if (total > 0) ImGuiEx.Text($"Progress: {Math.Min(100, copied):0}%");
+            }
+            else if (total > 0)
             {
                 var percent = Math.Min(100.0, copied * 100.0 / total);
                 var unit = p.ProgressCategory == "uploading archive to Google Drive" ? "bytes" : "files";

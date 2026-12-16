@@ -303,7 +303,7 @@ public unsafe class JustBackup : IDalamudPlugin
                 var outfile = Path.Combine(path, $"Backup-FFXIV-{DateTimeOffset.Now:yyyy-MM-dd HH-mm-ss-fffffff}");
                 ProgressCategory = "creating archive";
                 ProgressCopied = 0;
-                ProgressTotal = 1;
+                ProgressTotal = 100;
                 if (config.UseDefaultZip)
                 {
                     ZipFile.CreateFromDirectory(temp, outfile + ".zip", CompressionLevel.Optimal, false);
@@ -326,6 +326,7 @@ public unsafe class JustBackup : IDalamudPlugin
                     PluginLog.Debug($"Threads to use: {threads}");
                     szinfo.ArgumentList.Add($"-mmt{threads}");
                     szinfo.ArgumentList.Add(config.FastBackupMode ? "-mx3" : "-mx9");
+                    szinfo.ArgumentList.Add("-bsp1");
                     szinfo.ArgumentList.Add("-t7z");
                     szinfo.ArgumentList.Add(outfile + ".7z");
                     szinfo.ArgumentList.Add(Path.Combine(temp, "*"));
@@ -334,7 +335,14 @@ public unsafe class JustBackup : IDalamudPlugin
                         StartInfo = szinfo
                     };
                     activeArchiveProcess = szproc;
-                    szproc.OutputDataReceived += (sender, args) => PluginLog.Debug($"7-zip output: {args.Data}");
+                    szproc.OutputDataReceived += (sender, args) =>
+                    {
+                        if (args.Data == null) return;
+                        PluginLog.Debug($"7-zip output: {args.Data}");
+                        var match = System.Text.RegularExpressions.Regex.Match(args.Data, @"(?<!\d)(\d{1,3})%(?!\d)");
+                        if (match.Success && int.TryParse(match.Groups[1].Value, out var percent))
+                            Interlocked.Exchange(ref ProgressCopied, Math.Clamp(percent, 0, 100));
+                    };
                     szproc.Start();
                     szproc.PriorityClass = ProcessPriorityClass.BelowNormal;
                     szproc.BeginOutputReadLine();
