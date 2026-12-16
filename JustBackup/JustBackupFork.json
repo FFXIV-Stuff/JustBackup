@@ -1,0 +1,10 @@
+{
+  "Author": "NightmareXIV, Mafuyu",
+  "Name": "JustBackup Fork",
+  "InternalName": "JustBackupFork",
+  "Punchline": "Automatically backup your game and plugin configuration.",
+  "Description": "This plugin automatically backs up your game and plugin configurations upon game/plugin starting.",
+  "RepoUrl": "https://github.com/FFXIV-Stuff/JustBackup",
+  "AssemblyVersion": "1.1.1.13",
+  "IconUrl": "https://raw.githubusercontent.com/FFXIV-Stuff/JustBackup/refs/heads/master/JustBackup/icon.png"
+}
