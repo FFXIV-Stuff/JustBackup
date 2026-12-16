@@ -120,15 +120,15 @@ jobs:
         working-directory: catalog
         run: |
           $catalog = Get-Content -Raw repo.json | ConvertFrom-Json
-          $matches = @($catalog | Where-Object { $_.InternalName -eq 'JustBackup' })
-          if ($matches.Count -gt 1) { throw "Expected at most one JustBackup entry, found $($matches.Count)" }
+          $matches = @($catalog | Where-Object { $_.InternalName -eq 'JustBackupFork' })
+          if ($matches.Count -gt 1) { throw "Expected at most one JustBackupFork entry, found $($matches.Count)" }
           if ($matches.Count -eq 0) {
-            $entry = @((Get-Content -Raw ..\repo.json | ConvertFrom-Json) | Where-Object { $_.InternalName -eq 'JustBackup' })[0]
-            if (-not $entry) { throw 'JustBackup entry was not found in the plugin repository catalog' }
+            $entry = @((Get-Content -Raw ..\repo.json | ConvertFrom-Json) | Where-Object { $_.InternalName -eq 'JustBackupFork' })[0]
+            if (-not $entry) { throw 'JustBackupFork entry was not found in the plugin repository catalog' }
             $catalog += $entry
           }
           else { $entry = $matches[0] }
-          $source = @((Get-Content -Raw ..\repo.json | ConvertFrom-Json) | Where-Object { $_.InternalName -eq 'JustBackup' })[0]
+          $source = @((Get-Content -Raw ..\repo.json | ConvertFrom-Json) | Where-Object { $_.InternalName -eq 'JustBackupFork' })[0]
           foreach ($property in 'Author','Name','Description','ApplicableVersion','DalamudApiLevel','Punchline','IconUrl','RepoUrl') {
             if ($null -ne $source.$property) { $entry.$property = $source.$property }
           }
