@@ -2,6 +2,14 @@
 Dalamud plugin that automatically creates backup of your game and plugins configuration upon game starting.
 
 ## Restoring a backup
+
+Archives include `dalamudVfs.db` (Dalamud plugin collections/profiles and their metadata), its SQLite `-wal`/`-shm` companions when present, `dalamudConfig.json`, `dalamudUI.ini`, plugin configurations, FFXIV character files, and a redacted `launcherConfigV3.json`. Launcher credentials, tokens, passwords, OTP and secret fields are intentionally omitted. Close FFXIV, Dalamud, and XIVLauncher before restoring these files. Restore the database and its companions together, then restore `plugins` to the active `pluginConfigs` directory. Custom roaming paths and sandboxed instances must be restored to that instance's own path; JustBackup never crosses filesystem virtualization boundaries.
+
+The archive's `dalamudVfs.db` is the source of truth for Dalamud collections and profiles; copying only `dalamudConfig.json` does not restore them. Optional files are omitted when they do not exist, so older or customized installations remain restorable. `launcherConfigV3.json` is a preference export, not an authentication backup, and may need its game path adjusted when moving machines. Existing archives retain the original `game`, `plugins`, `dalamudConfig.json`, and `dalamudUI.ini` restore workflow.
+
+The Settings tab also supports optional user-selected folders for screenshots, IINACT logs, mods, MakePlace JSON files, and ReShade presets/shaders. Enable a category and enter its exact folder path; it is stored in the archive as `screenshots`, `iinact-logs`, `mods`, `makeplace`, or `reshade`. These folders are disabled by default because they can be large. Missing configured folders are reported as a failed backup rather than silently omitted.
+
+To keep backups fast and small, regenerable plugin assets such as embedded-browser caches, generic caches, downloaded models, bundled runtimes, thumbnails, and dependency folders are excluded from `plugins`. Plugin configuration files and ordinary user data remain included; use a separate custom-folder category when a particular plugin asset is important to preserve.
 In the event something gone wrong, you can restore backup manually. Plugin can not restore your settings automatically because in most cases you need to have game closed while restoring.
 
 Before you start:

@@ -30,6 +30,8 @@
 	<ItemGroup>
 		<PackageReference Include="DalamudPackager" Version="15.0.0" />
 		<PackageReference Include="ECommons" Version="3.2.0.6" />
+		<PackageReference Include="Google.Apis.Drive.v3" Version="1.70.0.3882" />
+		<PackageReference Include="Google.Apis.Auth" Version="1.70.0" />
 		<Reference Include="Newtonsoft.Json">
 			<HintPath>$(DalamudLibPath)Newtonsoft.Json.dll</HintPath>
 			<Private>False</Private>

@@ -7,6 +7,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Threading;
+using System.Text.Json;
 using ECommons.Schedulers;
 using ECommons;
 using ECommons.Funding;
@@ -64,6 +65,7 @@ public unsafe class JustBackup : IDalamudPlugin
 
     internal void DoBackup(bool force = false)
     {
+        if (!force && config.DisableAutomaticBackup) return;
         if (!force && config.MinIntervalBetweenBackups > 0)
         {
             if(DateTimeOffset.Now.ToUnixTimeMilliseconds() - config.LastSuccessfulBackup < config.MinIntervalBetweenBackups * 60 * 1000)
@@ -102,6 +104,9 @@ public unsafe class JustBackup : IDalamudPlugin
 
     internal void DoBackupInternal()
     {
+        using var backupLock = new Mutex(false, "Local\\JustBackup.Backup");
+        try { if (!backupLock.WaitOne(TimeSpan.Zero)) { Notify.Info("Another JustBackup backup is already running."); return; } }
+        catch (AbandonedMutexException) { }
         if (config.DaysToKeep < 0)
         {
             PluginLog.Warning($"config.DaysToKeep={config.DaysToKeep}, which is invalid value and is reset to 0.");
@@ -210,7 +215,13 @@ public unsafe class JustBackup : IDalamudPlugin
                     Svc.PluginInterface.SavePluginConfig(config);
                 });
 
-                var gameSuccess = CloneDirectory(ffxivcfg, Path.Combine(temp, "game"), backupAll, exclusionsGame.ToArray());
+                var gameSuccess = !config.BackupGameConfig || CloneDirectory(ffxivcfg, Path.Combine(temp, "game"), backupAll, exclusionsGame.ToArray());
+                var customSuccess = true;
+                customSuccess &= BackupCustomFolder(config.BackupScreenshots, config.ScreenshotsPath, "screenshots", temp);
+                customSuccess &= BackupCustomFolder(config.BackupIinactLogs, config.IinactLogsPath, "iinact-logs", temp);
+                customSuccess &= BackupCustomFolder(config.BackupMods, config.ModsPath, "mods", temp);
+                customSuccess &= BackupCustomFolder(config.BackupMakePlace, config.MakePlacePath, "makeplace", temp);
+                customSuccess &= BackupCustomFolder(config.BackupReshade, config.ReshadePath, "reshade", temp);
                 var pluginSuccess = true;
                 if (pluginsConfigsDir != null)
                 {
@@ -241,10 +252,15 @@ public unsafe class JustBackup : IDalamudPlugin
                     {
                         PluginLog.Error($"Could not obtain Dalamud start info:\n{e}");
                     }
-                    PluginLog.Verbose($"Copying from {ConfigurationPath} to {temp}");
-                    CopyFile(ConfigurationPath, temp);
-                    PluginLog.Verbose($"Copying from {UIConfigurationPath} to {temp}");
-                    CopyFile(UIConfigurationPath, temp);
+                    var configDir = Path.GetDirectoryName(ConfigurationPath)!;
+                    if (config.BackupDalamudCore) CopyFile(ConfigurationPath, temp);
+                    if (config.BackupDalamudCore) CopyFile(UIConfigurationPath, temp);
+                    if (config.BackupDalamudCollections) SnapshotDatabase(Path.Combine(configDir, "dalamudVfs.db"), temp);
+                    if (config.BackupXivLauncherConfig)
+                    {
+                        var launcher = Path.Combine(configDir, "launcherConfigV3.json");
+                        ExportSafeLauncherConfig(launcher, Path.Combine(temp, "launcherConfigV3.json"));
+                    }
                 }
                 catch(Exception ex)
                 {
@@ -300,6 +316,13 @@ public unsafe class JustBackup : IDalamudPlugin
                         throw new Exception("7-zip exited with error code=" + szproc.ExitCode);
                     }
                 }
+                if (config.UploadToGoogleDrive)
+                {
+                    var archivePath = outfile + (config.UseDefaultZip ? ".zip" : ".7z");
+                    GoogleDriveUploader.UploadAsync(archivePath, config.GoogleDriveFolderId).GetAwaiter().GetResult();
+                    PluginLog.Information("Backup uploaded to Google Drive.");
+                    if (config.DeleteLocalAfterGoogleUpload) File.Delete(archivePath);
+                }
                 PluginLog.Information("Backup complete.");
                 if (enableDelete)
                 {
@@ -342,7 +365,7 @@ public unsafe class JustBackup : IDalamudPlugin
                 {
                     PluginLog.Debug("User disabled backup auto-deletion, skipping...");
                 }
-                if (pluginSuccess && gameSuccess)
+                if (pluginSuccess && gameSuccess && customSuccess)
                 {
                     Notify.Success("Backup created successfully!");
                     new TickScheduler(() =>
@@ -446,16 +469,24 @@ public unsafe class JustBackup : IDalamudPlugin
         return success;
     }
 
+    bool BackupCustomFolder(bool enabled, string source, string archiveName, string temp)
+    {
+        if (!enabled) return true;
+        if (string.IsNullOrWhiteSpace(source) || !Directory.Exists(source))
+        {
+            PluginLog.Warning($"Configured {archiveName} folder does not exist: {source}");
+            return false;
+        }
+        return CloneDirectory(source, Path.Combine(temp, archiveName), true);
+    }
+
     static bool CopyFile(string file, string dest)
     {
         try
         {
             using var inputFile = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var outputFile = new FileStream(Path.Combine(dest, Path.GetFileName(file)), FileMode.Create);
-            var size = inputFile.Length;
-            var content = new byte[size];
-            inputFile.ReadExactly(content, 0, (int)size);
-            outputFile.Write(content, 0, (int)size);
+            inputFile.CopyTo(outputFile, 1024 * 1024);
             if (P.config.CopyThrottle > 0) Thread.Sleep(P.config.CopyThrottle);
             return true;
         }
@@ -464,5 +495,53 @@ public unsafe class JustBackup : IDalamudPlugin
             PluginLog.Error($"Error copying file {file} to {dest}: {e.Message}\n{e.StackTrace}");
             return false;
         }
+    }
+
+    static void SnapshotDatabase(string file, string dest)
+    {
+        if (!File.Exists(file)) return;
+        // Dalamud keeps this SQLite database in WAL mode. Copy the sidecars as a
+        // unit, retrying if a writer is active; SQLite will recover the snapshot.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                CopyFile(file, dest);
+                CopyFile(file + "-wal", dest);
+                CopyFile(file + "-shm", dest);
+                return;
+            }
+            catch (IOException) { Thread.Sleep(50); }
+        }
+    }
+
+    static void ExportSafeLauncherConfig(string source, string destination)
+    {
+        if (!File.Exists(source)) return;
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(source));
+            using var stream = File.Create(destination);
+            using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
+            WriteSafeJson(doc.RootElement, writer);
+        }
+        catch (Exception e) { PluginLog.Warning($"Could not export safe XIVLauncher settings: {e.Message}"); }
+    }
+
+    static void WriteSafeJson(JsonElement value, Utf8JsonWriter writer)
+    {
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            writer.WriteStartObject();
+            foreach (var p in value.EnumerateObject())
+            {
+                var n = p.Name.ToLowerInvariant();
+                if (n.Contains("password") || n.Contains("token") || n.Contains("secret") || n.Contains("otp") || n.Contains("credential")) continue;
+                writer.WritePropertyName(p.Name); WriteSafeJson(p.Value, writer);
+            }
+            writer.WriteEndObject();
+        }
+        else if (value.ValueKind == JsonValueKind.Array) { writer.WriteStartArray(); foreach (var x in value.EnumerateArray()) WriteSafeJson(x, writer); writer.WriteEndArray(); }
+        else value.WriteTo(writer);
     }
 }

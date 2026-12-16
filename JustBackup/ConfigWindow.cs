@@ -48,6 +48,23 @@ internal class ConfigWindow : Window
             ImGui.Separator();
         }
         ImGui.Checkbox("Include plugin configurations", ref p.config.BackupPluginConfigs);
+        ImGui.Checkbox("Include FFXIV game and character settings", ref p.config.BackupGameConfig);
+        ImGui.Checkbox("Include Dalamud core settings", ref p.config.BackupDalamudCore);
+        ImGui.Checkbox("Include Dalamud collections and profiles", ref p.config.BackupDalamudCollections);
+        ImGui.Checkbox("Include XIVLauncher non-sensitive settings", ref p.config.BackupXivLauncherConfig);
+        ImGui.Checkbox("Disable automatic backups for this instance", ref p.config.DisableAutomaticBackup);
+        ImGui.Checkbox("Upload completed backups to Google Drive", ref p.config.UploadToGoogleDrive);
+        if (p.config.UploadToGoogleDrive)
+        {
+            ImGui.SetNextItemWidth(600f);
+            ImGui.InputText("Google Drive folder ID (blank for My Drive root)", ref p.config.GoogleDriveFolderId, 256);
+            ImGui.Checkbox("Delete local archive after successful upload", ref p.config.DeleteLocalAfterGoogleUpload);
+        }
+        CustomFolder("Backup screenshots", ref p.config.BackupScreenshots, ref p.config.ScreenshotsPath);
+        CustomFolder("Backup IINACT logs", ref p.config.BackupIinactLogs, ref p.config.IinactLogsPath);
+        CustomFolder("Backup mods", ref p.config.BackupMods, ref p.config.ModsPath);
+        CustomFolder("Backup MakePlace files", ref p.config.BackupMakePlace, ref p.config.MakePlacePath);
+        CustomFolder("Backup ReShade presets and shaders", ref p.config.BackupReshade, ref p.config.ReshadePath);
         ImGui.Checkbox("Include ALL files inside FFXIV's data folder into backup", ref p.config.BackupAll);
         ImGuiEx.Text("  (otherwise only config files will be saved, screenshots, logs, etc will be skipped)");
         ImGui.Checkbox($"Exclude replays from backup", ref p.config.ExcludeReplays);
@@ -57,6 +74,17 @@ internal class ConfigWindow : Window
         ImGui.SetNextItemWidth(100f);
         ImGui.SliderInt($"Minimal interval between backups, minutes", ref p.config.MinIntervalBetweenBackups, 0, 60);
         ImGuiComponents.HelpMarker("Backup will not be created if previous backup was created less than this amount of minutes. Note that only successfully completed backups will update interval.");
+    }
+
+    static void CustomFolder(string label, ref bool enabled, ref string path)
+    {
+        ImGui.Checkbox(label, ref enabled);
+        if (enabled)
+        {
+            ImGui.SetNextItemWidth(500f);
+            ImGui.InputText($"##{label}", ref path, 2000);
+            ImGuiEx.Text("  Folder to include in the archive");
+        }
     }
 
     void Tools()
