@@ -18,6 +18,7 @@ internal class Config : IPluginConfiguration
     public bool BackupDalamudCore = true;
     public bool BackupDalamudCollections = true;
     public bool BackupXivLauncherConfig = true;
+    public bool BackupXivLauncherBackups = true;
     public bool DisableAutomaticBackup = false;
     public bool BackupScreenshots = false;
     public string ScreenshotsPath = "";
@@ -32,6 +33,7 @@ internal class Config : IPluginConfiguration
     public bool UploadToGoogleDrive = false;
     public string GoogleDriveFolderId = "";
     public bool DeleteLocalAfterGoogleUpload = false;
+    public bool FastBackupMode = true;
     public int BackupsToKeep = 10;
     public bool NoThreadLimit = false;
     public int MaxThreads = 99;

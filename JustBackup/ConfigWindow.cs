@@ -3,6 +3,7 @@ using ECommons.Funding;
 using ECommons.GameHelpers;
 using ECommons.Logging;
 using System.IO;
+using System.Threading;
 
 namespace JustBackup;
 
@@ -18,6 +19,31 @@ internal class ConfigWindow : Window
 
     void Settings()
     {
+        var total = Volatile.Read(ref p.ProgressTotal);
+        var copied = Volatile.Read(ref p.ProgressCopied);
+        if (p.ProgressCategory != "" && total > 0)
+        {
+            var percent = Math.Min(100.0, copied * 100.0 / total);
+            ImGuiEx.Text($"Backing up {p.ProgressCategory}");
+            ImGuiEx.Text($"Files: {copied:N0} / {total:N0}");
+            ImGuiEx.Text($"Progress: {percent:0.00}%");
+        }
+        if (ImGui.Button("Run backup now")) p.DoBackup(true);
+        ImGui.SameLine();
+        if (ImGui.Button("Stop current backup")) p.StopBackup();
+        if (ImGui.Button("Download latest Google Drive backup"))
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var file = await GoogleDriveUploader.DownloadLatestAsync(p.GetBackupPath(), p.config.GoogleDriveFolderId);
+                    Notify.Success($"Downloaded latest backup: {Path.GetFileName(file)}");
+                }
+                catch (Exception e) { Notify.Error("Could not download Google Drive backup: " + e.Message); }
+            });
+        }
+        ImGuiEx.Tooltip("Stops copying and terminates the active archive operation.");
         ImGuiEx.LineCentered("restore", () =>
         {
             ImGuiEx.WithTextColor(ImGuiColors.DalamudOrange, delegate
@@ -52,7 +78,10 @@ internal class ConfigWindow : Window
         ImGui.Checkbox("Include Dalamud core settings", ref p.config.BackupDalamudCore);
         ImGui.Checkbox("Include Dalamud collections and profiles", ref p.config.BackupDalamudCollections);
         ImGui.Checkbox("Include XIVLauncher non-sensitive settings", ref p.config.BackupXivLauncherConfig);
+        ImGui.Checkbox("Include XIVLauncher backup data", ref p.config.BackupXivLauncherBackups);
         ImGui.Checkbox("Disable automatic backups for this instance", ref p.config.DisableAutomaticBackup);
+        ImGui.Checkbox("Use faster backups (multithreaded, lower compression)", ref p.config.FastBackupMode);
+        ImGuiComponents.HelpMarker("Uses all available compression threads and -mx3 instead of maximum compression. Archives are larger but backups finish faster.");
         ImGui.Checkbox("Upload completed backups to Google Drive", ref p.config.UploadToGoogleDrive);
         if (p.config.UploadToGoogleDrive)
         {

@@ -91,6 +91,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Content Include="..\client_secret_*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
 	  <None Update="7zr.exe">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </None>
