@@ -2,7 +2,7 @@
   "Author": "NightmareXIV, Mafuyu",
   "Name": "JustBackup",
   "InternalName": "JustBackup",
-  "AssemblyVersion": "1.1.1.10",
+  "AssemblyVersion": "1.1.1.12",
   "Description": "Back up FFXIV, Dalamud, XIVLauncher, plugins, mods, screenshots, IINACT logs, MakePlace files, and ReShade data.",
   "ApplicableVersion": "any",
   "DalamudApiLevel": 15,
