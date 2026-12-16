@@ -55,6 +55,7 @@ jobs:
           Expand-Archive dalamud.zip -DestinationPath "$env:USERPROFILE/dalamud" -Force
           $lib = (Get-ChildItem "$env:USERPROFILE/dalamud" -Filter Dalamud.dll -Recurse | Select-Object -First 1).Directory.FullName
           if (-not $lib) { throw 'Dalamud.dll was not found in the downloaded Dalamud archive' }
+          $lib = $lib + [IO.Path]::DirectorySeparatorChar
           "DALAMUD_LIB_PATH=$lib" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build plugin

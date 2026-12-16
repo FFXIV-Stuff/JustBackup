@@ -239,11 +239,20 @@ public unsafe class JustBackup : IDalamudPlugin
                     Svc.PluginInterface.SavePluginConfig(config);
                 });
 
+                if (config.BackupGameConfig)
+                {
+                    ProgressCategory = "game settings";
+                    ProgressCopied = 0;
+                    ProgressTotal = CountFiles(ffxivcfg);
+                }
                 var gameSuccess = !config.BackupGameConfig || CloneDirectory(ffxivcfg, Path.Combine(temp, "game"), backupAll, exclusionsGame.ToArray());
                 var customSuccess = true;
                 var pluginSuccess = true;
                 if (pluginsConfigsDir != null)
                 {
+                    ProgressCategory = "plugin configurations";
+                    ProgressCopied = 0;
+                    ProgressTotal = CountFiles(pluginsConfigsDir.FullName);
                     pluginSuccess = CloneDirectory(pluginsConfigsDir.FullName, Path.Combine(temp, "pluginConfigs"), true);
                 }
 
