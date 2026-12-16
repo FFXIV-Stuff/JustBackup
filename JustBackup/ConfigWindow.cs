@@ -39,6 +39,7 @@ internal class ConfigWindow : Window
         if (ImGui.Button("Run backup now")) p.DoBackup(true);
         ImGui.SameLine();
         if (ImGui.Button("Stop current backup")) p.StopBackup();
+        if (ImGui.Button("Import dev configuration")) p.ImportDevelopmentConfig();
         if (ImGui.Button("Download latest Google Drive backup"))
         {
             p.ProgressCategory = "downloading archive from Google Drive";

@@ -97,6 +97,29 @@ public unsafe class JustBackup : IDalamudPlugin
         return config.BackupPath != string.Empty ? config.BackupPath : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JustBackup");
     }
 
+    internal void ImportDevelopmentConfig()
+    {
+        var source = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs", "JustBackup.json");
+        try
+        {
+            if (!File.Exists(source))
+            {
+                Notify.Warning("Development JustBackup configuration was not found.");
+                return;
+            }
+            var imported = JsonSerializer.Deserialize<Config>(File.ReadAllText(source));
+            if (imported == null) throw new InvalidDataException("The development configuration is empty or invalid.");
+            config = imported;
+            Svc.PluginInterface.SavePluginConfig(config);
+            Notify.Success("Imported development JustBackup settings.");
+        }
+        catch (Exception e)
+        {
+            PluginLog.Error($"Could not import development JustBackup configuration: {e.Message}");
+            Notify.Error("Could not import development JustBackup settings.");
+        }
+    }
+
     internal void DoBackup(bool force = false)
     {
         if (!force && config.DisableAutomaticBackup) return;
