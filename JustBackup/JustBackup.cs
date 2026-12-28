@@ -164,6 +164,7 @@ public unsafe class JustBackup : IDalamudPlugin
             config.BackupsToKeep = 0;
         }
         var path = GetBackupPath();
+        CleanupAbandonedTempFolders();
         var stamp = DateTimeOffset.Now.ToUnixTimeMilliseconds();
         var temp = "";
         if (config.TempPath != "" && Directory.Exists(config.TempPath) && Utils.HasWriteAccessToFolder(config.TempPath))
@@ -639,6 +640,28 @@ public unsafe class JustBackup : IDalamudPlugin
         }
         catch (Exception e) { PluginLog.Debug($"Could not count files in {root}: {e.Message}"); }
         return count;
+    }
+
+    void CleanupAbandonedTempFolders()
+    {
+        var root = config.TempPath;
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return;
+        try
+        {
+            foreach (var directory in Directory.EnumerateDirectories(root, "JustBackup-*"))
+            {
+                try
+                {
+                if (Directory.GetLastWriteTimeUtc(directory) < DateTime.UtcNow.AddHours(-24))
+                    {
+                        Directory.Delete(directory, true);
+                        PluginLog.Information($"Removed abandoned backup temp folder: {directory}");
+                    }
+                }
+                catch (Exception e) { PluginLog.Warning($"Could not remove abandoned temp folder {directory}: {e.Message}"); }
+            }
+        }
+        catch (Exception e) { PluginLog.Warning($"Could not scan backup temp folder: {e.Message}"); }
     }
 
     static bool CopyFile(string file, string dest)
