@@ -77,7 +77,7 @@ fn walk(ctx: &Context, source: &Source, dir: &Path, relative: &Path, links: &mut
         let relative = relative.join(entry.file_name());
         let full = path.to_string_lossy().to_lowercase();
         let inside = relative.to_string_lossy().to_lowercase();
-        if job.forced_exclusions.iter().any(|x| contains(&full, x)) { continue; }
+        if source.excluded_paths.iter().any(|x| contains(&inside, x)) { continue; }
         if job.ignored.iter().any(|x| contains(&full, x) || contains(&inside, x)) { continue; }
 
         let is_link = entry.file_type().map(|x| x.is_symlink()).unwrap_or(false);

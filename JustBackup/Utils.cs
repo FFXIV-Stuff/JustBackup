@@ -7,7 +7,9 @@ namespace JustBackup;
 
 internal static class Utils
 {
-    internal static string[][] ForcedExclusions = [
+    // Regenerable caches and downloads inside plugin configurations. Never apply
+    // these to other folders: mods legitimately contain names such as "models".
+    internal static string[][] PluginConfigExclusions = [
         ["pluginConfigs","vnavmesh","meshcache"],
         ["pluginConfigs","MareSynchronos","eventlog"],
         ["pluginConfigs","MareSynchronos","tracelog"],

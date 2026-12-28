@@ -33,7 +33,7 @@ impl Fixture {
         json!({
             "Id": "1", "StateDir": self.at("state"), "TempDir": self.at("tmp/JustBackup-1"), "Archive": self.archive(),
             "SevenZip": Path::new(env!("CARGO_MANIFEST_DIR")).join("../JustBackup/7zr.exe"),
-            "Threads": 2, "Fast": true, "UseZip": false, "CopyThrottle": 0, "Ignored": [], "ForcedExclusions": [],
+            "Threads": 2, "Fast": true, "UseZip": false, "CopyThrottle": 0, "Ignored": [],
             "Sources": [{ "Path": self.at("src"), "Target": "game" }],
             "DeleteOld": false, "DaysToKeep": 7, "BackupsToKeep": 0, "Recycle": false,
             "Upload": false, "DeleteLocal": false, "DriveFolderId": "folder", "ClientId": "id", "ClientSecret": "secret",
@@ -181,11 +181,10 @@ fn filters_and_archives() {
     fs::write(f.at("launcher.json"), "\u{feff}{\"Keep\":1,\"SavedPassword\":\"x\",\"n\":[{\"AuthToken\":1}]}").unwrap();
     let mut job = f.job();
     job["Sources"] = json!([
-        { "Path": f.at("src"), "Target": "game", "ConfigsOnly": true, "ExcludedFolders": ["replay"] },
+        { "Path": f.at("src"), "Target": "game", "ConfigsOnly": true, "ExcludedFolders": ["replay"], "ExcludedPaths": ["game\\cache"] },
         { "Path": f.at("launcher.json"), "Target": "launcher.json", "SafeJson": true },
         { "Path": f.at("nope"), "Target": "optional" },
     ]);
-    job["ForcedExclusions"] = json!(["src\\cache"]);
     job["Ignored"] = json!(["GAME\\ignored", ""]);
     assert!(f.run(&job, &offline()), "{}", f.status());
     let mut names = f.names();
@@ -196,6 +195,28 @@ fn filters_and_archives() {
     assert_eq!(f.status()["Phase"], "complete");
     assert_eq!(f.status()["Incomplete"], false);
     f.assert_clean();
+}
+
+#[test]
+fn path_exclusions_only_affect_their_own_source() {
+    // The same folder names are junk in plugin configs but real content in mods.
+    let f = Fixture::new("models");
+    for root in ["pluginConfigs/Foo", "models/My Mod"] {
+        fs::create_dir_all(f.at(root).join("models")).unwrap();
+        fs::write(f.at(root).join("models/x.mdl"), "x").unwrap();
+        fs::write(f.at(root).join("keep.json"), "x").unwrap();
+    }
+    let mut job = f.job();
+    job["Sources"] = json!([
+        { "Path": f.at("pluginConfigs"), "Target": "pluginConfigs", "ExcludedPaths": ["models"] },
+        { "Path": f.at("models"), "Target": "models" },
+    ]);
+    assert!(f.run(&job, &offline()), "{}", f.status());
+    let names = f.names();
+    assert!(names.contains(&"models/My Mod/models/x.mdl".to_owned()));
+    assert!(names.contains(&"models/My Mod/keep.json".to_owned()));
+    assert!(names.contains(&"pluginConfigs/Foo/keep.json".to_owned()));
+    assert!(!names.iter().any(|x| x.starts_with("pluginConfigs/Foo/models")));
 }
 
 #[test]

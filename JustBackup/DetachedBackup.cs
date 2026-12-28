@@ -249,7 +249,6 @@ internal sealed class DetachedBackup : IDisposable
             ["UseZip"] = config.UseDefaultZip,
             ["CopyThrottle"] = Math.Max(0, config.CopyThrottle),
             ["Ignored"] = config.Ignore.Where(x => !string.IsNullOrEmpty(x)).ToArray(),
-            ["ForcedExclusions"] = Utils.ForcedExclusions.Select(Path.Combine).ToArray(),
             ["Sources"] = CollectSources(directory),
             ["DeleteOld"] = config.DeleteBackups,
             ["DaysToKeep"] = Math.Clamp(config.DaysToKeep, 0, 730),
@@ -268,9 +267,9 @@ internal sealed class DetachedBackup : IDisposable
     {
         var config = plugin.config;
         var sources = new List<object>();
-        void Add(bool enabled, string path, string target, bool configsOnly = false, bool safeJson = false, bool required = false, string[] excluded = null)
+        void Add(bool enabled, string path, string target, bool configsOnly = false, bool safeJson = false, bool required = false, string[] excluded = null, string[] excludedPaths = null)
         {
-            if (enabled) sources.Add(new { Path = path ?? "", Target = target, ConfigsOnly = configsOnly, SafeJson = safeJson, Required = required, ExcludedFolders = excluded ?? [] });
+            if (enabled) sources.Add(new { Path = path ?? "", Target = target, ConfigsOnly = configsOnly, SafeJson = safeJson, Required = required, ExcludedFolders = excluded ?? [], ExcludedPaths = excludedPaths ?? [] });
         }
         void AddCustom(bool enabled, string path, string target = null)
         {
@@ -284,7 +283,7 @@ internal sealed class DetachedBackup : IDisposable
             excluded: config.ExcludeReplays ? ["replay"] : []);
         if (config.BackupPluginConfigs)
         {
-            try { Add(true, JustBackup.GetPluginsConfigDir().FullName, "pluginConfigs", required: true); }
+            try { Add(true, JustBackup.GetPluginsConfigDir().FullName, "pluginConfigs", required: true, excludedPaths: Utils.PluginConfigExclusions.Select(Path.Combine).ToArray()); }
             catch (Exception e)
             {
                 PluginLog.Error($"Can't back up plugin configurations: {e}");

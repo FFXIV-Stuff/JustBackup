@@ -48,7 +48,6 @@ pub struct Job {
     pub use_zip: bool,
     pub copy_throttle: u64,
     pub ignored: Vec<String>,
-    pub forced_exclusions: Vec<String>,
     pub sources: Vec<Source>,
     pub delete_old: bool,
     pub days_to_keep: u32,
@@ -78,6 +77,9 @@ pub struct Source {
     pub required: bool,
     #[serde(default)]
     pub excluded_folders: Vec<String>,
+    /// Skip anything whose path inside the archive contains one of these.
+    #[serde(default)]
+    pub excluded_paths: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone)]
