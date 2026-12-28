@@ -364,3 +364,6 @@ FodyWeavers.xsd
 # Local Google OAuth client files must never be committed.
 client_secret_*.json
 JustBackup/client_secret_*.json
+
+# Rust build output
+worker/target/

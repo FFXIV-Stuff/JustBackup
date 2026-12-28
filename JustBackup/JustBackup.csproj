@@ -29,6 +29,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+	  <None Update="justbackup-worker.exe">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
 		<PackageReference Include="DalamudPackager" Version="15.0.0" />
 		<PackageReference Include="ECommons" Version="3.2.0.6" />
 		<PackageReference Include="Google.Apis.Drive.v3" Version="1.70.0.3882" />

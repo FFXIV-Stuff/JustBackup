@@ -338,35 +338,25 @@ public unsafe class JustBackup : IDalamudPlugin
                 }
                 else
                 {
-                    var szinfo = new ProcessStartInfo()
-                    {
-                        FileName = Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, "7zr.exe"),
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true
-                    };
-                    //a -m0=LZMA2 -mmt1 -mx9 -t7z "H:\te mp\test1.7z" "c:\vs\NotificationMaster"
-                    szinfo.ArgumentList.Add("a");
-                    if (config.FastBackupMode)
-                    {
-                        szinfo.ArgumentList.Add("-m0=LZMA2");
-                        szinfo.ArgumentList.Add("-mx1");
-                        szinfo.ArgumentList.Add("-t7z");
-                    }
-                    else
-                    {
-                        szinfo.ArgumentList.Add("-m0=LZMA2");
-                        szinfo.ArgumentList.Add("-mx9");
-                        szinfo.ArgumentList.Add("-t7z");
-                    }
                     var threads = unlimited
                         ? Math.Max(1, Math.Min(Environment.ProcessorCount, config.MaxThreads > 0 ? config.MaxThreads : Environment.ProcessorCount))
                         : Math.Max(1, Math.Min(Environment.ProcessorCount, Math.Max(2, config.MaxThreads > 0 ? config.MaxThreads : Environment.ProcessorCount)));
                     PluginLog.Debug($"Threads to use: {threads}");
-                    szinfo.ArgumentList.Add($"-mmt{threads}");
-                    szinfo.ArgumentList.Add("-bsp1");
+                    var worker = Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, "justbackup-worker.exe");
+                    var sevenZip = Path.Combine(Svc.PluginInterface.AssemblyLocation.DirectoryName, "7zr.exe");
+                    if (!File.Exists(worker)) throw new FileNotFoundException("JustBackup worker is missing", worker);
+                    var szinfo = new ProcessStartInfo(worker)
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    szinfo.ArgumentList.Add(sevenZip);
                     szinfo.ArgumentList.Add(outfile + archiveExtension);
-                    szinfo.ArgumentList.Add(Path.Combine(temp, "*"));
+                    szinfo.ArgumentList.Add(temp);
+                    szinfo.ArgumentList.Add(threads.ToString(CultureInfo.InvariantCulture));
+                    if (config.FastBackupMode) szinfo.ArgumentList.Add("fast");
                     var szproc = new Process()
                     {
                         StartInfo = szinfo

@@ -69,6 +69,8 @@ jobs:
           $text = Get-Content -Raw $path
           $escaped = $env:GOOGLE_OAUTH_CLIENT_CONFIGURATION.Replace('\', '\\').Replace('"', '\"').Replace("`r", '').Replace("`n", '')
           $text.Replace('@@GOOGLE_OAUTH_CLIENT_CONFIGURATION@@', $escaped) | Set-Content $path
+          cargo build --release --manifest-path worker/Cargo.toml
+          Copy-Item worker/target/release/justbackup-worker.exe JustBackup/justbackup-worker.exe -Force
           dotnet build JustBackup/JustBackup.csproj -c Release -p:DalamudLibPath="$env:DALAMUD_LIB_PATH" -p:Version=${{ env.PLUGIN_VERSION }}
 
       - name: Validate package
