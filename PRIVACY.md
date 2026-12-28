@@ -14,7 +14,7 @@ The plugin excludes authentication credentials, passwords, tokens, OTP secrets, 
 
 Backups and JustBackup settings are stored locally on the user’s computer. The user controls the backup location, temporary location, retention rules, and exclusions.
 
-Google OAuth refresh tokens are stored locally by the Google authentication library. JustBackup does not receive or store the user’s Google password.
+Google OAuth refresh tokens are stored locally by the Google authentication library. JustBackup does not receive or store the user’s Google password. A bundled background program, `justbackup-worker.exe`, reads this token to upload backups and may finish a running backup after the game closes.
 
 ## Google Drive uploads
 

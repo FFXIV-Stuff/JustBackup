@@ -23,22 +23,14 @@ internal class ConfigWindow : Window
         var copied = Volatile.Read(ref p.ProgressCopied);
         if (p.ProgressCategory != "")
         {
-            ImGuiEx.Text($"Backing up {p.ProgressCategory}");
-            if (p.ProgressCategory == "creating archive")
-            {
-                if (total > 0) ImGuiEx.Text($"Progress: {Math.Min(100, copied):0}%");
-            }
-            else if (total > 0)
-            {
-                var percent = Math.Min(100.0, copied * 100.0 / total);
-                var unit = p.ProgressCategory == "uploading archive to Google Drive" ? "bytes" : "files";
-                ImGuiEx.Text($"{unit}: {copied:N0} / {total:N0}");
-                ImGuiEx.Text($"Progress: {percent:0.00}%");
-            }
+            ImGuiEx.Text($"Now {p.ProgressCategory}");
+            if (total > 0) ImGuiEx.Text($"{copied / 1048576.0:N1} / {total / 1048576.0:N1} MB ({Math.Min(100.0, copied * 100.0 / total):0.0}%)");
         }
+        if (p.detached.Current is { } backup) BackupProgress(backup);
         if (ImGui.Button("Run backup now")) p.DoBackup(true);
         ImGui.SameLine();
         if (ImGui.Button("Stop current backup")) p.StopBackup();
+        ImGuiEx.Tooltip("Stops copying, archiving or uploading. An archive that is already finished is kept.");
         if (ImGui.Button("Download latest Google Drive backup"))
         {
             p.ProgressCategory = "downloading archive from Google Drive";
@@ -65,7 +57,6 @@ internal class ConfigWindow : Window
                 }
             });
         }
-        ImGuiEx.Tooltip("Stops copying and terminates the active archive operation.");
         ImGuiEx.LineCentered("restore", () =>
         {
             ImGuiEx.WithTextColor(ImGuiColors.DalamudOrange, delegate
@@ -127,6 +118,29 @@ internal class ConfigWindow : Window
         ImGuiComponents.HelpMarker("Backup will not be created if previous backup was created less than this amount of minutes. Note that only successfully completed backups will update interval.");
     }
 
+    static void BackupProgress(DetachedBackup.Status backup)
+    {
+        ImGuiEx.Text(backup.Phase switch
+        {
+            "scanning" => "Looking for files to back up",
+            "copying" => $"Backing up {backup.Message}",
+            "" or "starting" => "Starting backup",
+            _ => backup.Message
+        });
+        if (backup.Total > 0)
+        {
+            var progress = Math.Clamp((float)backup.Completed / backup.Total, 0, 1);
+            var detail = backup.Phase switch
+            {
+                "copying" => $"{backup.Completed:N0} / {backup.Total:N0} files",
+                "uploading" or "verifying" => $"{backup.Completed / 1048576.0:N1} / {backup.Total / 1048576.0:N1} MB",
+                _ => ""
+            };
+            ImGui.ProgressBar(progress, new System.Numerics.Vector2(400f, 0), $"{progress * 100:0.0}% {detail}");
+        }
+        ImGuiEx.Text(ImGuiColors.DalamudGrey, "You can close the game; the backup will continue in the background.");
+    }
+
     static void CustomFolder(string label, ref bool enabled, ref string path)
     {
         ImGui.Checkbox(label, ref enabled);
@@ -143,6 +157,10 @@ internal class ConfigWindow : Window
         if (ImGui.Button("Open backup folder"))
         {
             ShellStart(p.GetBackupPath());
+        }
+        if (File.Exists(DetachedBackup.LogFile) && ImGui.Button("Open log of the last backup"))
+        {
+            ShellStart(DetachedBackup.LogFile);
         }
         ImGuiEx.WithTextColor(ImGuiColors.DalamudOrange, delegate
         {

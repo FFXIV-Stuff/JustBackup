@@ -29,9 +29,6 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-	  <None Update="justbackup-worker.exe">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </None>
 		<PackageReference Include="DalamudPackager" Version="15.0.0" />
 		<PackageReference Include="ECommons" Version="3.2.0.6" />
 		<PackageReference Include="Google.Apis.Drive.v3" Version="1.70.0.3882" />
@@ -96,6 +93,7 @@
 
 	<ItemGroup>
 	  <Content Include="..\client_secret_*.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+	  <None Include="..\worker\target\release\justbackup-worker.exe" Link="justbackup-worker.exe" CopyToOutputDirectory="PreserveNewest" />
 	  <None Update="7zr.exe">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </None>
@@ -103,4 +101,9 @@
 	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
 	  </None>
 	</ItemGroup>
+
+	<!-- The worker performs every backup, so the plugin is useless without it. -->
+	<Target Name="BuildWorker" BeforeTargets="BeforeBuild">
+		<Exec Command="cargo build --release --locked" WorkingDirectory="..\worker" />
+	</Target>
 </Project>

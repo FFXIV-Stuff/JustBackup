@@ -3,6 +3,12 @@ Dalamud plugin that automatically creates backup of your game and plugins config
 
 [Privacy Policy](PRIVACY.md) · [Terms of Service](TERMS.md)
 
+## How backups run
+
+Backups are made by a separate background program, `justbackup-worker.exe`, which copies, archives, uploads to Google Drive (if enabled), verifies the upload, and removes outdated backups. It keeps going when you close the game and exits when it is done; reopening the game shows its progress or result. An upload interrupted by a shutdown or network outage continues the next time the game starts. Use "Stop current backup" or `/justbackup stop` to cancel. Its log is `%localappdata%\JustBackup\service\worker.log`.
+
+Building from source requires [Rust](https://rustup.rs) in addition to the .NET SDK.
+
 ## Restoring a backup
 
 Archives include `dalamudVfs.db` (Dalamud plugin collections/profiles and their metadata), its SQLite `-wal`/`-shm` companions when present, `dalamudConfig.json`, `dalamudUI.ini`, plugin configurations, FFXIV character files, and a redacted `launcherConfigV3.json`. Launcher credentials, tokens, passwords, OTP and secret fields are intentionally omitted. Close FFXIV, Dalamud, and XIVLauncher before restoring these files. Restore the database and its companions together, then restore `pluginConfigs` to the active `pluginConfigs` directory. Custom roaming paths and sandboxed installations must be restored to that instance's own path; JustBackup never crosses filesystem virtualization boundaries.

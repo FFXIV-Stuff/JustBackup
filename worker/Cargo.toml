@@ -1,8 +1,22 @@
 [package]
 name = "justbackup-worker"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
 name = "justbackup-worker"
 path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+md-5 = "0.10"
+native-tls = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ureq = { version = "2.12", default-features = false, features = ["native-tls"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Shell"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = true
+strip = true

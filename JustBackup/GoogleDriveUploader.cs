@@ -1,8 +1,8 @@
 using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Util.Store;
-using Google.Apis.Upload;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -30,20 +30,6 @@ internal static class GoogleDriveUploader
         throw new FileNotFoundException("Google OAuth client JSON was not found. For a local build, place client_secret_*.json next to the project or configure the release OAuth secret.");
     }
 
-    internal static async Task UploadAsync(string archive, string folderId, Action<long, long>? progress = null)
-    {
-        using var service = await CreateServiceAsync();
-        var metadata = new Google.Apis.Drive.v3.Data.File { Name = Path.GetFileName(archive) };
-        if (!string.IsNullOrWhiteSpace(folderId)) metadata.Parents = [folderId];
-        using var content = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var request = service.Files.Create(metadata, content, "application/octet-stream");
-        request.Fields = "id,name,size";
-        request.ChunkSize = 32 * 1024 * 1024;
-        request.ProgressChanged += upload => progress?.Invoke(upload.BytesSent, content.Length);
-        await request.UploadAsync(CancellationToken.None);
-        if (request.ResponseBody == null) throw new IOException("Google Drive did not confirm the uploaded file.");
-    }
-
     internal static async Task<string> DownloadLatestAsync(string destinationFolder, string folderId, Action<long, long>? progress = null)
     {
         using var service = await CreateServiceAsync();
@@ -65,39 +51,46 @@ internal static class GoogleDriveUploader
         return destination;
     }
 
-    internal static async Task RemoveOldBackupsAsync(string folderId, TimeSpan olderThan, int keep)
+    static async Task<DriveService> CreateServiceAsync() => new(new BaseClientService.Initializer
     {
-        using var service = await CreateServiceAsync();
-        var query = "trashed = false and name contains 'Backup-FFXIV-'";
-        if (!string.IsNullOrWhiteSpace(folderId)) query += $" and '{folderId}' in parents";
-        var request = service.Files.List();
-        request.Q = query;
-        request.Fields = "files(id,name,modifiedTime)";
-        request.OrderBy = "modifiedTime desc";
-        var files = (await request.ExecuteAsync()).Files
-            .Where(f => f.Name.StartsWith("Backup-FFXIV-", StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-        foreach (var file in files.Skip(Math.Max(0, keep)))
-        {
-            if (file.ModifiedTimeDateTimeOffset.HasValue && DateTimeOffset.Now - file.ModifiedTimeDateTimeOffset.Value > olderThan)
-            {
-                await service.Files.Update(new Google.Apis.Drive.v3.Data.File { Trashed = true }, file.Id).ExecuteAsync();
-                PluginLog.Information($"Moved expired Google Drive backup to trash: {file.Name}");
-            }
-        }
-    }
+        HttpClientInitializer = await AuthorizeAsync(CancellationToken.None),
+        ApplicationName = "JustBackup"
+    });
 
-    static async Task<DriveService> CreateServiceAsync()
+    static readonly string TokenFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JustBackup", "google-token");
+    const string TokenUser = "JustBackup";
+
+    /// <summary>Where FileDataStore keeps the token; the backup service reads it.</summary>
+    internal static string TokenFile => Path.Combine(TokenFolder, FileDataStore.GenerateStoredKey(TokenUser, typeof(TokenResponse)));
+
+    static ClientSecrets GetClientSecrets()
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(GetClientConfiguration()));
-        var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-            GoogleClientSecrets.FromStream(stream).Secrets, Scopes, "JustBackup", CancellationToken.None,
-            new FileDataStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JustBackup", "google-token")),
-            new LocalServerCodeReceiver(OAuthClosePage));
-        return new DriveService(new BaseClientService.Initializer
+        return GoogleClientSecrets.FromStream(stream).Secrets;
+    }
+
+    internal static (string Id, string Secret) GetClientCredentials()
+    {
+        var secrets = GetClientSecrets();
+        return (secrets.ClientId, secrets.ClientSecret);
+    }
+
+    static Task<UserCredential> AuthorizeAsync(CancellationToken cancellation) => GoogleWebAuthorizationBroker.AuthorizeAsync(
+        GetClientSecrets(), Scopes, TokenUser, cancellation, new FileDataStore(TokenFolder, true), new LocalServerCodeReceiver(OAuthClosePage));
+
+    /// <summary>
+    /// Makes sure a working refresh token is stored, opening the browser when
+    /// there is none or Google no longer accepts it.
+    /// </summary>
+    internal static async Task EnsureAuthorizedAsync(CancellationToken cancellation)
+    {
+        var credential = await AuthorizeAsync(cancellation);
+        try { await credential.RefreshTokenAsync(cancellation); }
+        catch (TokenResponseException e) when (e.Error?.Error == "invalid_grant")
         {
-            HttpClientInitializer = credential,
-            ApplicationName = "JustBackup"
-        });
+            PluginLog.Information("The Google Drive sign-in has expired, asking the user to sign in again");
+            await new FileDataStore(TokenFolder, true).DeleteAsync<TokenResponse>(TokenUser);
+            await AuthorizeAsync(cancellation);
+        }
     }
 }

@@ -38,9 +38,9 @@ internal class Config : IPluginConfiguration
     public bool NoThreadLimit = false;
     public int MaxThreads = 99;
     public List<string> Ignore = new();
-    public HashSet<string> TempPathes = new();
     public string OverrideGamePath = "";
     public int MinIntervalBetweenBackups = 0;
     public long LastSuccessfulBackup = 0;
+    public string LastReportedJob = "";
     public int CopyThrottle = 0;
 }

@@ -59,6 +59,10 @@ jobs:
           $lib = $lib + [IO.Path]::DirectorySeparatorChar
           "DALAMUD_LIB_PATH=$lib" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: Test worker
+        working-directory: worker
+        run: cargo test --locked
+
       - name: Build plugin
         env:
           GOOGLE_OAUTH_CLIENT_CONFIGURATION: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
@@ -69,8 +73,6 @@ jobs:
           $text = Get-Content -Raw $path
           $escaped = $env:GOOGLE_OAUTH_CLIENT_CONFIGURATION.Replace('\', '\\').Replace('"', '\"').Replace("`r", '').Replace("`n", '')
           $text.Replace('@@GOOGLE_OAUTH_CLIENT_CONFIGURATION@@', $escaped) | Set-Content $path
-          cargo build --release --manifest-path worker/Cargo.toml
-          Copy-Item worker/target/release/justbackup-worker.exe JustBackup/justbackup-worker.exe -Force
           dotnet build JustBackup/JustBackup.csproj -c Release -p:DalamudLibPath="$env:DALAMUD_LIB_PATH" -p:Version=${{ env.PLUGIN_VERSION }}
 
       - name: Validate package
@@ -78,6 +80,11 @@ jobs:
         run: |
           $package = Get-ChildItem JustBackup/bin/Release -Filter latest.zip -Recurse | Select-Object -First 1
           if (-not $package) { throw 'DalamudPackager did not produce latest.zip' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+          $names = $zip.Entries.FullName
+          $zip.Dispose()
+          foreach ($file in 'justbackup-worker.exe', '7zr.exe') { if ($file -notin $names) { throw "$file is missing from latest.zip" } }
           New-Item release -ItemType Directory -Force | Out-Null
           Copy-Item $package.FullName release/latest.zip
 
